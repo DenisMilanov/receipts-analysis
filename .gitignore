@@ -1,0 +1,16 @@
+# venv / caches
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# Data blobs & generated outputs
+data/*.parquet
+data/outputs
+data/enrich_metrics.json
+data/er_metrics.json
+data/merchant_pairs_sample.csv
+!data/README.md
+
+# OS/editor
+.DS_Store
+Thumbs.db

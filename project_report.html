@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Receipts Analytics - Report</title>
+  <style>
+    :root {
+      --bg: #0e1116;
+      --fg: #e6edf3;
+      --muted: #9fb3c8;
+      --accent: #59a8ff;
+      --card: #151a21;
+      --border: #253041;
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font: 15px/1.6 Inter, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans";
+    }
+
+    a {
+      color: var(--accent)
+    }
+
+    .header {
+      padding: 22px 16px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #121722, #0e1116)
+    }
+
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 18px
+    }
+
+    h1 {
+      font-size: 22px;
+      margin: 0 0 6px 0;
+      font-weight: 650
+    }
+
+    .sub {
+      color: var(--muted);
+      margin: 0 0 4px 0
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 13px
+    }
+
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin: 14px 0
+    }
+
+    section h2 {
+      font-size: 18px;
+      margin: 4px 0 10px;
+      border-left: 3px solid var(--accent);
+      padding-left: 8px
+    }
+
+    p {
+      margin: 10px 0
+    }
+
+    ul {
+      margin: 8px 0 8px 18px
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 6px 0 6px
+    }
+
+    @media(min-width:860px) {
+      .kpis {
+        grid-template-columns: repeat(6, 1fr)
+      }
+    }
+
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px
+    }
+
+    .kpi .k {
+      font-weight: 700;
+      font-size: 16px
+    }
+
+    .kpi .l {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 2px
+    }
+
+    .fig img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border)
+    }
+
+    .fig figcaption {
+      color: var(--muted);
+      font-size: 12.5px;
+      margin-top: 6px
+    }
+
+    .tblwrap {
+      overflow: auto;
+      max-height: 420px;
+      border: 1px solid var(--border);
+      border-radius: 10px
+    }
+
+    .tbl {
+      width: 100%;
+      border-collapse: collapse
+    }
+
+    .tbl th,
+    .tbl td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap
+    }
+
+    .tbl th {
+      position: sticky;
+      top: 0;
+      background: rgba(255, 255, 255, 0.04)
+    }
+
+    .footer {
+      color: var(--muted);
+      text-align: center;
+      padding: 26px 10px 40px;
+      border-top: 1px solid var(--border)
+    }
+
+    blockquote {
+      margin: 10px 0;
+      padding: 10px 12px;
+      border-left: 3px solid var(--accent);
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 8px
+    }
+
+    .small {
+      font-size: 13px;
+      color: var(--muted)
+    }
+
+    kbd {
+      background: #0b0e13;
+      border: 1px solid var(--border);
+      padding: 0 6px;
+      border-radius: 6px
+    }
+  </style>
+</head>
+
+<body>
+  <div class="header">
+    <div class="wrap">
+      <h1>Receipts Analytics - Report</h1>
+      <p class="sub">SoftUni Data Science 2025 &mdash; Final Exam Project</p>
+      <p class="meta">Author: <b>Denis Milanov (SoftUni)</b> · Date: 21/08/2025 · Project root expected: <code>./</code>
+        with outputs under <code>data/outputs/</code>.</p>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <section>
+      <h2>Executive Summary</h2>
+      <p><b>Goal.</b> This report documents a complete receipts analytics pipeline: ingest → clean → entity resolution →
+        offline geocoding → holiday/CPI enrichment → merchant categorization → analytics.</p>
+      <p><b>Business value.</b> Turn raw OCR labels into a merchant/category intelligence layer: trend tracking,
+        category mix, merchant concentration, seasonality, calendar effects, and anomaly alerts. These enable budgeting,
+        vendor negotiations, and promotion timing.</p>
+      <ul>
+        <li><b>Receipts:</b> 626</li>
+        <li><b>Period:</b> 2016-01-05 00:00:00 → 2019-01-23 00:00:00</li>
+        <li><b>Total spend</b> (sum of real_total): 41,659.70</li>
+        <li><b>Distinct merchants:</b> 218</li>
+        <li><b>Categories:</b> 6</li>
+        <li><b>Monthly anomalies flagged:</b> 7</li>
+        <li><b>CPI join sources:</b> state=459, national=166, global_fallback=1</li>
+        <li><b>“Other” reduction:</b> rules 58.8% → final 58.8%</li>
+      </ul>
+      <p>All charts and tables below are rendered directly from files in <code>data/outputs/</code>. Re‑run notebooks
+        01–07 to refresh.</p>
+    </section>
+
+    <section>
+      <h2>Data Sources & Credits</h2>
+
+      <ul>
+        <li><b>Receipts labels</b>: Provided via <a href="https://www.kaggle.com/datasets/urbikn/sroie-datasetv2"
+            target="_blank">SROIE
+            dataset v2
+            (Kaggle)</a></li>
+        <li><b>GeoNames MY</b> (postal codes → city/state/lat/lon): <a href="https://www.geonames.org/" target="_blank"
+            rel="noopener">geonames.org</a> &mdash; offline file <code>MY.zip</code>.</li>
+        <li><b>Consumer Price Index (Malaysia)</b>: <a href="https://data.gov.my/data-catalogue/cpi_state"
+            target="_blank">CPI Gov Data</a> (course asset; derived from DOSM CPI).</li>
+        <li><b>Holidays (Malaysia):</b>: <code>holidays</code> Python library</li>
+        <li><b>Other python libraries</b>: pandas, numpy, matplotlib, statsmodels (STL), rapidfuzz (ER), scikit‑learn
+          (TF‑IDF
+          + Logistic Regression).</li>
+      </ul>
+
+      <p class="small">Data is used strictly for educational purposes as part of a SoftUni exam.</p>
+    </section>
+
+    <section>
+      <h2>Pipeline Overview</h2>
+      <p><b>01 Ingest</b> — Parse JSON labels inside <code>labels.zip</code> to build a typed table
+        (<code>receipts_raw.parquet</code>). Dates and totals are normalized.</p>
+      <p><b>02 Clean</b> — Normalize company names/addresses; extract <code>postcode</code>, basic flags; output
+        <code>receipts_clean.parquet</code>.
+      </p>
+      <p><b>03 Entity Resolution</b> — RapidFuzz similarity; connected components to get
+        <code>merchant_canonical</code>. Output <code>receipts_with_merchants.parquet</code> plus ER diagnostics.
+      </p>
+      <p><b>04 Offline Geocode</b> — Join GeoNames MY postal codes to add city/state/lat/lon without web APIs. Output
+        <code>receipts_geocoded.parquet</code>.
+      </p>
+      <p><b>05 Enrich</b> — Add holiday/weekend flags; join CPI by (ym,state) with national/global fallbacks; compute
+        deflated <code>real_total</code>. Output <code>receipts_enriched.parquet</code>.</p>
+      <p><b>06 Categorize</b> — Keyword rules (specific→generic) and optional TF‑IDF+LogReg to reclassify a subset of
+        “other” if confidence ≥ threshold. Output <code>receipts_categorized.parquet</code>.</p>
+      <p><b>07 Analytics</b> — Coverage, category composition, anomalies, rolling windows, YoY, merchant concentration,
+        weekday/holiday effects, geo snapshots.</p>
+    </section>
+
+    <section class="card">
+      <h2>Results at a glance</h2>
+      <div class="kpis">
+        <div class="kpi">
+          <div class="k" id="kpi-sum">41,659.70</div>
+          <div class="l">Total spend</div>
+        </div>
+        <div class="kpi">
+          <div class="k" id="kpi-period">2016-01-05 → 2019-01-23</div>
+          <div class="l">Period covered</div>
+        </div>
+        <div class="kpi">
+          <div class="k" id="kpi-anoms">7</div>
+          <div class="l">Monthly anomalies (robust z ≥ 3)</div>
+        </div>
+        <div class="kpi">
+          <div class="k" id="kpi-nmerch">218</div>
+          <div class="l">Unique merchants</div>
+        </div>
+        <div class="kpi">
+          <div class="k" id="kpi-hhi">0.044</div>
+          <div class="l">HHI (concentration) /0-1/</div>
+        </div>
+        <div class="kpi">
+          <div class="k" id="kpi-n80">34</div>
+          <div class="l"># merchants to reach 80%</div>
+        </div>
+      </div>
+      <p class="note">HHI is the sum of squared merchant shares (0…1). Higher = more concentration. “# to 80%” =
+        smallest number of top merchants covering 80% of spend.</p>
+    </section>
+
+    <section>
+      <h2>Quality & Coverage</h2>
+
+      <p>
+        <b>CPI join provenance.</b> The pipeline joins CPI at the most granular level available:
+        state&nbsp;→&nbsp;national&nbsp;→&nbsp;global mean (last resort). In this run the sources were:
+        <code>state=459</code>, <code>national=166</code>, <code>global_fallback=1</code>.
+      </p>
+
+      <div class="tblwrap" style="margin:8px 0 12px">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>Source</th>
+              <th>Rows</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>State CPI</td>
+              <td>459</td>
+              <td>Matched on <code>(ym, state)</code> after upper-casing state names.</td>
+            </tr>
+            <tr>
+              <td>National CPI</td>
+              <td>166</td>
+              <td>Used when state CPI was missing for a month.</td>
+            </tr>
+            <tr>
+              <td>Global fallback</td>
+              <td>1</td>
+              <td>Replaced remaining gaps with the CPI global mean.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="note">
+        Interpretation tip: if <code>global_fallback</code> exceeds ~1–2 rows, re-check state quality or the CPI keys
+        (<code>ym</code> formatting, state casing).
+      </p>
+
+      <p>
+        <b>Monthly coverage.</b> Row counts per month and the “have&nbsp;total” ratio are available in
+        <code>data/outputs/coverage_by_month.csv</code>.
+      </p>
+
+      <p>
+        <b>Anomaly detection.</b> Outlier months (robust z-score ≥ 3) are listed in
+        <code>data/outputs/anomalies.csv</code> — <b>7</b> anomalies flagged in this run.
+      </p>
+
+      <p>
+        <b>Final category distribution.</b> See <code>data/outputs/category_counts.csv</code>.
+      </p>
+
+      <ul style="margin-top:10px">
+        <li><b>Sanity checks.</b> Each notebook ends with a <i>What to check</i> cell. If something looks off, re-run
+          the checks
+          for that stage (e.g., date parsing in 01, postcode extraction in 02, ER threshold in 03, CPI coverage in 05).
+        </li>
+        <li><b>Reproducibility.</b> All outputs referenced here live under <code>data/outputs/</code>; re-running 01→07
+          regenerates them.</li>
+      </ul>
+      <div class="tblcap">Final category counts (top)</div>
+      <div class="tblwrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>category</th>
+              <th>count</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>other</td>
+              <td>368</td>
+            </tr>
+            <tr>
+              <td>restaurant</td>
+              <td>81</td>
+            </tr>
+            <tr>
+              <td>books</td>
+              <td>68</td>
+            </tr>
+            <tr>
+              <td>grocery</td>
+              <td>61</td>
+            </tr>
+            <tr>
+              <td>diy</td>
+              <td>39</td>
+            </tr>
+            <tr>
+              <td>pharmacy</td>
+              <td>9</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Why CPI? (real vs nominal)</h2>
+      <p>Spend in different years is not directly comparable due to inflation. We transform nominal spend into <b>real
+          spend</b> using CPI so that a MYR spent in 2016 is comparable to a MYR in 2019.</p>
+      <ul>
+        <li><b>Join order:</b> (year-month, <i>state</i>) CPI → if missing then <i>national</i> CPI → if still missing
+          use a <i>global mean</i>.</li>
+        <li><b>Formula:</b> <code>real_total = total × (base / cpi_index)</code>, where <code>base</code> is the average
+          CPI in the CPI file. This stabilizes comparisons across time.</li>
+        <li><b>Effect:</b> charts become about <i>volume/behavior</i>, not price changes.</li>
+      </ul>
+      <p class="note">For even finer analysis, one could use item-level CPIs per category; here we apply headline CPI
+        for simplicity and robustness.</p>
+    </section>
+
+    <section class="card">
+      <h2>Categories — Mix, Momentum & Correlation</h2>
+
+      <p><b>Method.</b> Categories come from an ordered rulebook (brand-first, then generic tokens). We avoid over-broad
+        triggers
+        (e.g., <code>TRADING</code> alone). A combo rule classifies <i>DIY</i> only when <code>TRADING</code> co-occurs
+        with a DIY hint
+        (HARDWARE/TOOLS/etc.).
+      </p>
+
+      <p><b>Mix over time.</b> The stacked area reveals share gains (thicker bands) and losses (thinner) across months:
+        restaurant ↗ / grocery ↘ in leisure periods; DIY spikes around home-project seasons; books/pharmacy blips
+        aligned
+        with schooling/health events.</p>
+
+      <figure class="fig">
+        <img src="data/outputs/category_stack.png" alt="Category stacked area" />
+        <figcaption><b>Category composition.</b> Stacked monthly spend by category.</figcaption>
+      </figure>
+
+      <p><b>Correlation.</b> The Pearson matrix across category monthly series shows co-movement:
+        strong positive blocks (e.g., restaurant–café) suggest shared drivers (weekends, paydays); negative pairs
+        suggest
+        substitution (e.g., dining out vs groceries).</p>
+
+      <figure class="fig">
+        <img src="data/outputs/category_corr_heatmap.png" alt="Category correlation heatmap" />
+        <figcaption><b>Category correlations.</b> Move together (positive) vs. substitute (negative).</figcaption>
+      </figure>
+
+      <p><b>Momentum tables.</b> Quantify changes via
+        <code>category_by_year.csv</code> and <code>category_change_2017_to_2018.csv</code>:
+        <code>abs_change = 2018 − 2017</code>, <code>pct_change = 100 × (2018/2017 − 1)</code>.
+        Highlight clear winners (large positives) and laggards.
+      </p>
+    </section>
+
+    <section>
+
+      <h2>Top merchants by spend (top 10)</h2>
+      <div class="tblwrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>merchant_canonical</th>
+              <th>real_total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>KAISON FURNISHING</td>
+              <td>7606</td>
+            </tr>
+            <tr>
+              <td>KEDAI PAPAN YEW CHUAN</td>
+              <td>2024</td>
+            </tr>
+            <tr>
+              <td>GARDENIA BAKERIES KI</td>
+              <td>1791</td>
+            </tr>
+            <tr>
+              <td>SYARIKAT PERNIAGAAN GIN KEE</td>
+              <td>1618</td>
+            </tr>
+            <tr>
+              <td>99 SPEED MART S B</td>
+              <td>1589</td>
+            </tr>
+            <tr>
+              <td>PINGHWAI TRADING</td>
+              <td>1584</td>
+            </tr>
+            <tr>
+              <td>BEMED SP</td>
+              <td>1319</td>
+            </tr>
+            <tr>
+              <td>AEON M</td>
+              <td>1283</td>
+            </tr>
+            <tr>
+              <td>Y SOON FATT S B</td>
+              <td>1071</td>
+            </tr>
+            <tr>
+              <td>MR D I Y M</td>
+              <td>933</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </section>
+
+    <section class="card">
+      <h2>Merchants — Concentration & Pareto</h2>
+
+      <p><b>Entity Resolution (ER).</b> RapidFuzz similarity + connected components collapse spelling variants and legal
+        suffixes into canonical merchants. This is critical for concentration metrics and fair ranking.</p>
+
+      <p><b>Concentration (HHI).</b> After computing merchant shares <code>s<sub>i</sub></code> we report
+        <code>HHI = Σ s<sub>i</sub><sup>2</sup></code> on a 0–1 scale (higher ⇒ more concentrated).
+        Interpretation: <i>low &lt;0.10</i> fragmented; <i>0.10–0.20</i> moderate; <i>&gt;0.20</i> high concentration
+        (dependency risk).
+      </p>
+
+      <figure class="fig">
+        <img src="data/outputs/merchant_concentration.png" alt="Top merchant shares" />
+        <figcaption><b>Top merchant shares.</b> HHI shown in the title for a quick read.</figcaption>
+      </figure>
+
+      <p><b>Pareto.</b> “Merchants to 80%” is the minimal number of top merchants required to reach 80% cumulative spend
+        (see the KPI strip for the exact value). A small count implies strong leverage points (negotiations, risk
+        monitoring).</p>
+
+      <figure class="fig">
+        <img src="data/outputs/pareto_merchants.png" alt="Pareto curve" />
+        <figcaption><b>Pareto curve.</b> Cumulative spend share across ranked merchants.</figcaption>
+      </figure>
+
+      <blockquote>
+        <b>Practical insight.</b> Cross-reference anomaly months with top merchants; single-merchant purchases
+        (DIY/furniture)
+        often explain spikes.
+      </blockquote>
+    </section>
+
+    <section class="card">
+      <h2>ER Threshold Sweep</h2>
+      <p>Lower thresholds increase edges and shrink cluster counts (risk of over-merging); higher thresholds fragment
+        into
+        singletons (under-merging). The selected threshold is a principled balance where clusters stabilize and
+        mega-components
+        are rare.</p>
+
+      <figure class="fig">
+        <img src="data/outputs/er_threshold_sweep.png" alt="ER threshold sweep" />
+        <figcaption><b>ER sensitivity.</b> Clusters & edges vs similarity threshold.</figcaption>
+      </figure>
+    </section>
+
+    <section class="card">
+      <h2>Geography (Offline Geocoding)</h2>
+
+      <p>Using GeoNames <code>MY.zip</code> fully offline, we map 5-digit postcode → city/state/lat/lon (no external
+        APIs).
+        This enables regional comparisons and targeting.</p>
+
+      <figure class="fig">
+        <img src="data/outputs/spend_by_state.png" alt="Spend by state" />
+        <figcaption><b>Spend by state.</b> States roughly track population & dataset capture.</figcaption>
+      </figure>
+
+      <figure class="fig">
+        <img src="data/outputs/spend_by_city_top15.png" alt="Top cities by spend" />
+        <figcaption><b>Top cities by spend.</b> Useful for regional targeting and campaign planning.</figcaption>
+      </figure>
+
+      <p class="note">Caveat: postcode centroids approximate locations; use as regional—not store-level—signals.</p>
+    </section>
+
+    <section class="card">
+      <h2>Calendar Effects — Weekday & Holidays</h2>
+
+      <p><b>Weekday averages.</b> Typical patterns: weekend lift in restaurant/leisure; weekday skew for essentials
+        (grocery Fri/Sat/Sun). Differences can inform staffing, promos, or personal budgeting cadence.</p>
+
+      <figure class="fig">
+        <img src="data/outputs/avg_spend_by_weekday.png" alt="Average spend by weekday" />
+        <figcaption><b>Avg spend by weekday.</b> Mean receipt size by day-of-week.</figcaption>
+      </figure>
+
+      <p><b>Weekend/Holiday breakout.</b> Compare mean weekday vs weekend vs holiday daily spend. If holiday &lt;
+        weekend,
+        closures/errands dominate; if holiday &gt; weekend, leisure/events drive uplift. Tie this back to the category
+        stack:
+        are holiday lifts coming from restaurants/grocery/pharmacy?</p>
+
+      <figure class="fig">
+        <img src="data/outputs/avg_daily_spend_breakout.png" alt="Weekday vs Weekend vs Holiday" />
+        <figcaption><b>Daily averages.</b> Weekday vs weekend vs public holiday.</figcaption>
+      </figure>
+    </section>
+
+    <section class="card">
+      <h2>Time Series — Spend & Seasonality</h2>
+
+      <p><b>Monthly spend.</b> The aggregated monthly spend (<code>monthly_spend.png</code>) is the backbone of behavior
+        across the period.
+        Because the pipeline uses <code>real_total</code> when available (CPI-deflated), patterns primarily reflect
+        <i>volume/behavior</i> rather than inflation. Look for a gradual trend over the covered years with visible
+        spikes
+        around large purchases and occasional dips in low-activity months.
+      </p>
+
+      <figure class="fig">
+        <img src="data/outputs/monthly_spend.png" alt="Monthly spend (total)" />
+        <figcaption><b>Monthly spend (total).</b> Real-term spend where available; nominal otherwise.</figcaption>
+      </figure>
+
+      <p><b>Moving averages (MA3/MA6).</b> The 3-month average smooths short-term noise; the 6-month average exposes the
+        structural trend. A widening gap between MA3 and MA6 often signals a regime change (e.g., post-promotion decay
+        or
+        a new steady state).</p>
+
+      <figure class="fig">
+        <img src="data/outputs/monthly_ma.png" alt="Moving averages (3M & 6M)" />
+        <figcaption><b>MA3 and MA6.</b> Smoother trend vs. short-term volatility.</figcaption>
+      </figure>
+
+      <p><b>YoY growth.</b> We use a seasonality-aware comparison:
+        <code>YoY<sub>t</sub> = 100 × (x<sub>t</sub> / x<sub>t−12</sub> − 1)</code>. Persistent positives indicate
+        expansion beyond
+        seasonality; persistent negatives may indicate contraction, budget tightening, or data sparsity.
+      </p>
+
+      <figure class="fig">
+        <img src="data/outputs/monthly_yoy.png" alt="Year-over-year growth" />
+        <figcaption><b>YoY growth (%).</b> “Same month last year” comparison to factor out seasonality.</figcaption>
+      </figure>
+
+      <p><b>STL decomposition.</b> With ≥24 months we model
+        <code>y<sub>t</sub> = T<sub>t</sub> + S<sub>t</sub> + R<sub>t</sub></code> (period=12). <i>T</i> is the long-run
+        trend, <i>S</i> is a
+        recurring within-year pattern (e.g., predictable peaks/troughs), and <i>R</i> is the remainder (idiosyncratic
+        noise).
+      </p>
+
+      <figure class="fig">
+        <img src="data/outputs/trend_stl.png" alt="STL — trend component" />
+        <figcaption><b>STL — Trend.</b> Long-run path of monthly spend.</figcaption>
+      </figure>
+
+      <figure class="fig">
+        <img src="data/outputs/seasonal_stl.png" alt="STL — seasonal component" />
+        <figcaption><b>STL — Seasonality.</b> Repeated within-year pattern.</figcaption>
+      </figure>
+
+      <blockquote>
+        <b>Actionable reading.</b> Align spikes with public holidays and dominant merchants (DIY, furniture).
+        Persistent level shifts? Re-inspect ER clusters or CPI join counts to rule out mis-joins.
+      </blockquote>
+    </section>
+
+    <section class="card">
+      <h2>Focus Slice (2017–2018)</h2>
+
+      <p>We isolate 2017–2018 for clean period-over-period comparisons. Review whether YoY turns positive across most
+        months
+        in 2018 and which categories saw the largest absolute/% increases (see
+        <code>category_change_2017_to_2018.csv</code>).
+      </p>
+
+      <figure class="fig">
+        <img src="data/outputs/monthly_spend_focus_2017_2018.png" alt="Focus 2017–2018" />
+        <figcaption><b>Monthly spend (2017–2018).</b> Like-for-like window for narrative clarity.</figcaption>
+      </figure>
+    </section>
+
+    <section class="card">
+      <h2>Limitations, Mitigations & Next</h2>
+      <ul>
+        <li><b>OCR/labels:</b> misspellings & missing totals/dates → <i>Mitigation:</i> normalization + ER before
+          analytics.</li>
+        <li><b>Category ambiguity:</b> generic names (e.g., “TRADING”) → <i>Mitigation:</i> brand-first rules +
+          TRADING+DIY combo; ML model training /logistic regression/</li>
+        <li><b>CPI granularity:</b> headline CPI (state→national→mean) ≠ personal basket → <i>Mitigation:</i> provenance
+          counts + docs; flag fallback >2.</li>
+        <li><b>Anomalies:</b> robust-z finds level shifts, not causes → <i>Mitigation:</i> export list now; add driver
+          breakdown next.</li>
+        <li><b>Geography:</b> postcode ≈ region (not store) → <i>Mitigation:</i> use for relative comparisons only.</li>
+      </ul>
+
+      <p><b>Roadmap (priority):</b>
+        1) anomaly attribution (top merchants/categories per spike);
+        2) active-learning on
+        “other”;
+        3) category-specific CPI;
+        4) merchant seasonality & growth-share;
+        5) Streamlit dashboard on
+        <code>data/outputs/</code>.
+      </p>
+      <p class="note"><b>Wins:</b> offline geocoding & transparent CPI joins; robust ER; auditable rules; reproducible
+        outputs</p>
+    </section>
+
+  </div>
+
+  <div class="footer">
+    Report built from <code>data/outputs/</code>. To refresh: run notebooks 01→07 and reopen this file at the project
+    root.
+  </div>
+</body>
+
+</html>
