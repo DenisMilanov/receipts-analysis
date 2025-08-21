@@ -1,5 +1,7 @@
 # Receipts Analytics — End-to-End Project
 
+[![Open in GitHub](https://img.shields.io/badge/GitHub-receipts--analysis-181717?logo=github)](https://github.com/DenisMilanov/receipts-analysis)
+
 > **SoftUni · Data Science (Exam Project)**  
 > **Author:** Denis Milanov  
 > **Aim:** Demonstrate a reproducible, end-to-end receipts analytics pipeline — ingest → cleaning → entity resolution → offline geocoding → holiday & CPI enrichment → merchant categorization (rules + optional ML) → analytics report.  
